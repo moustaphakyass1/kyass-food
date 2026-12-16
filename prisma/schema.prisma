@@ -1,0 +1,210 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  CLIENT
+  RESTAURANT
+  LIVREUR
+  ADMIN
+}
+
+enum StatutCommande {
+  EN_ATTENTE
+  ACCEPTEE
+  EN_PREPARATION
+  EN_LIVRAISON
+  LIVREE
+  ANNULEE
+  REFUSEE
+}
+
+model User {
+  id        String   @id @default(cuid())
+  telephone String   @unique
+  email     String?  @unique
+  nom       String
+  role      Role     @default(CLIENT)
+  actif     Boolean  @default(true)
+  createdAt DateTime @default(now())
+  client    CustomerProfile?
+  restaurant RestaurantProfile?
+  livreur   DeliveryProfile?
+  adresses  Address[]
+  commandes Order[]
+  avis      Review[]
+}
+
+model CustomerProfile {
+  id     String @id @default(cuid())
+  userId String @unique
+  user   User   @relation(fields: [userId], references: [id])
+  points Int    @default(0)
+}
+
+model RestaurantProfile {
+  id          String   @id @default(cuid())
+  userId      String   @unique
+  user        User     @relation(fields: [userId], references: [id])
+  nomResto    String
+  logo        String?
+  valide      Boolean  @default(false)
+  commune     String
+  quartier    String
+  produits    Product[]
+  commandes   Order[]
+  documents   RestaurantDocument[]
+}
+
+model RestaurantDocument {
+  id           String @id @default(cuid())
+  restaurantId String
+  restaurant   RestaurantProfile @relation(fields: [restaurantId], references: [id])
+  type         String
+  url          String
+}
+
+model DeliveryProfile {
+  id       String  @id @default(cuid())
+  userId   String  @unique
+  user     User    @relation(fields: [userId], references: [id])
+  enLigne  Boolean @default(false)
+  valide   Boolean @default(false)
+  livraisons Delivery[]
+}
+
+model Category {
+  id       String    @id @default(cuid())
+  nom      String    @unique
+  image    String?
+  produits Product[]
+}
+
+model Product {
+  id           String   @id @default(cuid())
+  restaurantId String
+  restaurant   RestaurantProfile @relation(fields: [restaurantId], references: [id])
+  categoryId   String
+  category     Category @relation(fields: [categoryId], references: [id])
+  nom          String
+  description  String?
+  prix         Decimal  @db.Decimal(10, 2)
+  photo        String?
+  disponible   Boolean  @default(true)
+  options      ProductOption[]
+  orderItems   OrderItem[]
+}
+
+model ProductOption {
+  id        String  @id @default(cuid())
+  productId String
+  product   Product @relation(fields: [productId], references: [id])
+  nom       String
+  prixSup   Decimal @db.Decimal(10, 2)
+}
+
+model Address {
+  id          String @id @default(cuid())
+  userId      String
+  user        User   @relation(fields: [userId], references: [id])
+  commune     String
+  quartier    String
+  repere      String?
+  description String?
+  latitude    Float?
+  longitude   Float?
+  telephone   String
+}
+
+model Order {
+  id               String         @id @default(cuid())
+  clientId         String
+  client           User           @relation(fields: [clientId], references: [id])
+  restaurantId     String
+  restaurant       RestaurantProfile @relation(fields: [restaurantId], references: [id])
+  statut           StatutCommande @default(EN_ATTENTE)
+  totalPlats       Decimal        @db.Decimal(10, 2)
+  fraisLivraison   Decimal        @db.Decimal(10, 2)
+  fraisService     Decimal        @db.Decimal(10, 2)
+  total            Decimal        @db.Decimal(10, 2)
+  commission      Decimal        @db.Decimal(10, 2)
+  montantNetResto  Decimal        @db.Decimal(10, 2)
+  devise           String         @default("XOF")
+  createdAt        DateTime       @default(now())
+  items            OrderItem[]
+  livraison        Delivery?
+  paiement         Payment?
+}
+
+model OrderItem {
+  id        String  @id @default(cuid())
+  orderId   String
+  order     Order   @relation(fields: [orderId], references: [id])
+  productId String
+  product   Product @relation(fields: [productId], references: [id])
+  quantite  Int
+  prix      Decimal @db.Decimal(10, 2)
+}
+
+model Delivery {
+  id        String @id @default(cuid())
+  orderId   String @unique
+  order     Order  @relation(fields: [orderId], references: [id])
+  livreurId String
+  livreur   DeliveryProfile @relation(fields: [livreurId], references: [id])
+  codeOTP   String
+  statut    String @default("EN_COURS")
+}
+
+model Payment {
+  id        String  @id @default(cuid())
+  orderId   String  @unique
+  order     Order   @relation(fields: [orderId], references: [id])
+  methode   String
+  montant   Decimal @db.Decimal(10, 2)
+  devise    String  @default("XOF")
+  reference String?
+  verifie   Boolean @default(false)
+}
+
+model DeliveryZone {
+  id    String  @id @default(cuid())
+  nom   String  @unique
+  frais Decimal @db.Decimal(10, 2)
+  actif Boolean @default(true)
+}
+
+model Review {
+  id          String  @id @default(cuid())
+  userId      String
+  user        User    @relation(fields: [userId], references: [id])
+  note        Int
+  commentaire String?
+}
+
+model Promotion {
+  id        String  @id @default(cuid())
+  code      String  @unique
+  reduction Decimal @db.Decimal(10, 2)
+  actif     Boolean @default(true)
+}
+
+model SupportTicket {
+  id      String @id @default(cuid())
+  userId  String
+  sujet   String
+  message String
+  statut  String @default("OUVERT")
+}
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  action    String
+  userId    String?
+  createdAt DateTime @default(now())
+} 
