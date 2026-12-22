@@ -5,8 +5,8 @@ export const metadata: Metadata = {
   title: "Kyass Food - Commander en ligne",
   description: "Commandez vos plats préférés à mali",
     icons: {
-    icon: "/file.webp",
-    apple: "/file.webp",
+    icon: "/icon.png",
+    apple: "/apple-touch-icon.png",
   },
 };
 
