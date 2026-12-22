@@ -3,7 +3,11 @@ import type { Metadata } from "next";
 
 export const metadata: Metadata = {
   title: "Kyass Food - Commander en ligne",
-  description: "Commandez vos plats préférés à Accra",
+  description: "Commandez vos plats préférés à mali",
+    icons: {
+    icon: "/file.webp",
+    apple: "/file.webp",
+  },
 };
 
 export default function RootLayout({
